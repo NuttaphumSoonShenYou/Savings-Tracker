@@ -1,0 +1,1662 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#09090b">
+  <meta name="description" content="A private, local-first single-goal and shift income tracker.">
+  <title>Goal &amp; Shift Tracker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #09090b;
+      --panel: #111115;
+      --panel2: #17171d;
+      --line: #27272f;
+      --line-strong: #34343f;
+      --muted: #9494a0;
+      --text: #f5f5f7;
+      --accent: #ef4444;
+      --ease-apple: cubic-bezier(0.22, 1, 0.36, 1);
+      --radius-panel: 18px;
+      --radius-control: 11px;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      background: radial-gradient(ellipse 90% 45% at 50% -12%, #241f29 0%, var(--bg) 52%);
+      color: var(--text);
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "SF Pro Display", system-ui, sans-serif;
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, input, textarea, select { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible {
+      outline: 2px solid #f87171;
+      outline-offset: 2px;
+    }
+
+    .mono { font-family: "DM Mono", ui-monospace, SFMono-Regular, monospace; font-variant-numeric: tabular-nums; }
+    .shell { width: min(1120px, calc(100% - 36px)); margin: 0 auto; }
+    .hidden { display: none !important; }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(9, 9, 11, 0.78);
+      backdrop-filter: saturate(180%) blur(20px);
+      -webkit-backdrop-filter: saturate(180%) blur(20px);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .topbar {
+      min-height: 64px;
+      padding: 10px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+    }
+
+    .brand-mark {
+      width: 9px;
+      height: 9px;
+      border-radius: 2.5px;
+      background: var(--accent);
+      box-shadow: 0 0 18px rgba(239, 68, 68, 0.65);
+      transform: rotate(45deg);
+      flex-shrink: 0;
+    }
+
+    .top-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+    .btn {
+      border: 1px solid var(--line);
+      background: var(--panel2);
+      color: var(--text);
+      border-radius: var(--radius-control);
+      padding: 10px 14px;
+      font-size: 12px;
+      font-weight: 650;
+      transition: transform 0.24s var(--ease-apple), border-color 0.24s var(--ease-apple), background-color 0.24s var(--ease-apple);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      white-space: nowrap;
+    }
+
+    .btn:hover { border-color: #5b5b6b; background: #1d1d24; transform: translateY(-1px); }
+    .btn:active { transform: scale(0.98); }
+    .btn.primary { background: #f5f5f7; color: #09090b; border-color: #f5f5f7; }
+    .btn.primary:hover { background: #e4e4e8; border-color: #e4e4e8; }
+    .btn.danger { color: #fca5a5; border-color: #7f1d1d; background: #220d0f; }
+    .btn.danger:hover { border-color: #b91c1c; background: #2e1114; }
+    .btn.ghost { background: transparent; }
+
+    main { padding: 30px 0 72px; }
+
+    .hero {
+      background: linear-gradient(140deg, #18181f, #101014 68%);
+      border: 1px solid var(--line-strong);
+      border-radius: 24px;
+      padding: clamp(20px, 4vw, 34px);
+      box-shadow: 0 20px 70px rgba(0, 0, 0, 0.45);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero::after {
+      content: "";
+      position: absolute;
+      width: 260px;
+      height: 260px;
+      border: 1px solid rgba(255, 255, 255, 0.04);
+      border-radius: 50%;
+      right: -100px;
+      top: -130px;
+      box-shadow: 0 0 0 28px rgba(255, 255, 255, 0.02), 0 0 0 58px rgba(255, 255, 255, 0.015);
+      pointer-events: none;
+    }
+
+    .hero-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 20px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .hero-copy { min-width: 0; }
+    .eyebrow {
+      color: var(--muted);
+      font: 11px/1.2 "DM Mono", monospace;
+      letter-spacing: 0.13em;
+      text-transform: uppercase;
+    }
+
+    .hero h1 {
+      font-size: clamp(26px, 4.4vw, 40px);
+      letter-spacing: -0.04em;
+      margin: 8px 0 10px;
+      line-height: 1.1;
+      overflow-wrap: anywhere;
+    }
+
+    .goal-edit {
+      border: 0;
+      background: none;
+      color: #b4b4c2;
+      padding: 4px 0;
+      font-size: 12px;
+      text-decoration: underline;
+      text-underline-offset: 4px;
+      transition: color 0.2s ease;
+    }
+
+    .goal-edit:hover { color: #ffffff; }
+
+    .total { text-align: right; white-space: nowrap; position: relative; z-index: 1; }
+    .total strong {
+      display: block;
+      font: 800 clamp(30px, 5vw, 44px)/1.05 "DM Mono", monospace;
+      letter-spacing: -0.05em;
+    }
+    .total span { display: block; color: var(--muted); font: 12px/1.4 "DM Mono", monospace; margin-top: 6px; }
+
+    .progress-area { margin-top: 26px; position: relative; z-index: 1; }
+    .progress-meta {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 10px;
+      font: 12px/1.3 "DM Mono", monospace;
+    }
+    .progress-meta span:last-child { font-weight: 700; }
+
+    .track {
+      height: 15px;
+      background: #08080b;
+      border: 1px solid #32323c;
+      border-radius: 999px;
+      padding: 2px;
+      overflow: hidden;
+    }
+
+    .fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #b91c1c, #ef4444, #fb7185);
+      border-radius: 999px;
+      transition: width 0.65s var(--ease-apple);
+      position: relative;
+      will-change: width;
+    }
+
+    .fill::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(110deg, transparent 20%, rgba(255, 255, 255, 0.24) 50%, transparent 80%);
+      transform: translateX(-100%);
+      animation: shine 3.2s infinite;
+    }
+
+    @keyframes shine { to { transform: translateX(100%); } }
+
+    .hero-bottom {
+      display: flex;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-top: 13px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    .stat {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 16px 18px;
+      min-width: 0;
+    }
+
+    .stat .value {
+      font: 700 clamp(18px, 3vw, 24px)/1.2 "DM Mono", monospace;
+      margin-top: 8px;
+      overflow-wrap: anywhere;
+    }
+
+    .stat .hint { color: var(--muted); font-size: 11px; margin-top: 5px; }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(280px, 0.85fr);
+      gap: 16px;
+      margin-top: 16px;
+    }
+
+    .panel {
+      background: linear-gradient(160deg, #15151b, #101014);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-panel);
+      padding: 22px;
+      min-width: 0;
+    }
+
+    .panel-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      padding-bottom: 15px;
+      border-bottom: 1px solid #23232b;
+      margin-bottom: 18px;
+    }
+
+    h2 { font-size: 15px; letter-spacing: -0.02em; margin: 0; }
+    .sub { font-size: 11px; color: var(--muted); line-height: 1.55; margin: 5px 0 0; }
+
+    .grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 11px; }
+    .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px; }
+    .field { min-width: 0; }
+
+    label { display: block; color: #b8b8c4; font-size: 11px; margin: 0 0 7px; }
+
+    input, textarea, select {
+      width: 100%;
+      border: 1px solid #30303b;
+      background: #09090d;
+      color: var(--text);
+      border-radius: 10px;
+      padding: 11px 12px;
+      font-size: 13px;
+      min-width: 0;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    input::placeholder, textarea::placeholder { color: #676775; }
+    input:focus, textarea:focus, select:focus {
+      border-color: #a1a1b5;
+      outline: none;
+      box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.05);
+    }
+
+    textarea { resize: vertical; line-height: 1.5; }
+
+    .prefix { position: relative; }
+    .prefix b {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: #777787;
+      font: 13px "DM Mono", monospace;
+    }
+    .prefix input { padding-left: 27px; }
+
+    .preview {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      background: #09090d;
+      border: 1px solid #30303b;
+      border-radius: 13px;
+      padding: 14px;
+      margin-top: 16px;
+    }
+
+    .preview-copy { min-width: 0; }
+    .preview-copy p { font: 11px/1.6 "DM Mono", monospace; color: #c7c7d2; margin: 0; }
+    .preview-copy small { display: block; color: var(--muted); font-size: 10px; margin-top: 4px; overflow-wrap: anywhere; }
+    .preview-total { font: 700 clamp(19px, 3vw, 25px)/1 "DM Mono", monospace; white-space: nowrap; }
+
+    .form-actions { display: flex; gap: 9px; margin-top: 14px; flex-wrap: wrap; }
+    .form-actions .primary { flex: 1; }
+
+    .preset-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 9px; }
+    .chip {
+      border: 1px solid #30303b;
+      background: #0a0a0e;
+      color: #c7c7d2;
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 11px;
+      transition: border-color 0.2s ease, color 0.2s ease;
+    }
+    .chip:hover { border-color: #88889c; color: #ffffff; }
+
+    .paste-box {
+      margin: 0 0 15px;
+      padding: 14px;
+      background: #09090d;
+      border: 1px solid #373744;
+      border-radius: 14px;
+    }
+
+    .paste-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+
+    .lower {
+      display: grid;
+      grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.35fr);
+      gap: 16px;
+      margin-top: 16px;
+    }
+
+    .source-row {
+      padding: 12px;
+      border: 1px solid #282831;
+      background: #0b0b0f;
+      border-radius: 12px;
+      margin-bottom: 9px;
+    }
+    .source-row:last-child { margin-bottom: 0; }
+    .source-top { display: flex; justify-content: space-between; gap: 10px; font-size: 12px; }
+    .source-name { font-weight: 650; overflow-wrap: anywhere; }
+    .source-amount { font: 12px "DM Mono", monospace; white-space: nowrap; }
+    .source-track { height: 5px; background: #23232c; border-radius: 9px; overflow: hidden; margin-top: 10px; }
+    .source-fill { height: 100%; background: #d4d4dc; border-radius: 9px; transition: width 0.5s var(--ease-apple); }
+
+    .history-tools { display: flex; gap: 8px; align-items: center; }
+    .history-tools select { width: auto; max-width: 150px; padding: 8px 10px; font-size: 11px; }
+
+    .history-list { display: grid; gap: 8px; max-height: 440px; overflow: auto; padding-right: 3px; }
+    .entry {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px;
+      border: 1px solid #282831;
+      background: #0b0b0f;
+      border-radius: 12px;
+    }
+
+    .entry-main { min-width: 0; }
+    .entry-title { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12px; font-weight: 700; }
+    .entry-date { font: 10px "DM Mono", monospace; color: #878796; font-weight: 400; }
+    .entry-detail { font-size: 11px; color: #a3a3b0; margin-top: 5px; overflow-wrap: anywhere; line-height: 1.45; }
+    .entry-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .entry-amount { font: 700 12px "DM Mono", monospace; white-space: nowrap; margin-right: 4px; }
+
+    .icon-btn {
+      border: 1px solid transparent;
+      background: transparent;
+      color: #9494a0;
+      padding: 6px 8px;
+      border-radius: 8px;
+      font-size: 11px;
+      transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+    }
+
+    .icon-btn:hover { background: #26262f; color: #ffffff; border-color: #3a3a46; }
+
+    .empty {
+      padding: 28px 14px;
+      text-align: center;
+      color: #7c7c8b;
+      font-size: 12px;
+      border: 1px dashed #343440;
+      border-radius: 12px;
+    }
+
+    .notice {
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 11px;
+      border: 1px solid #4e2e32;
+      background: #1b0f12;
+      color: #fca5a5;
+      font-size: 11px;
+      line-height: 1.55;
+    }
+
+    .notice.info {
+      border-color: #323242;
+      background: #12121a;
+      color: #c4c4d4;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      opacity: 0;
+      transition: opacity 0.24s var(--ease-apple);
+    }
+
+    .modal-backdrop.open { display: flex; opacity: 1; }
+
+    .modal {
+      width: min(450px, 100%);
+      background: #141419;
+      border: 1px solid #3c3c48;
+      border-radius: 20px;
+      padding: 22px;
+      box-shadow: 0 28px 90px rgba(0, 0, 0, 0.75);
+      transform: translateY(10px) scale(0.98);
+      transition: transform 0.28s var(--ease-apple);
+    }
+
+    .modal-backdrop.open .modal { transform: translateY(0) scale(1); }
+
+    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
+    .modal h3 { margin: 0; font-size: 16px; letter-spacing: -0.02em; }
+    .modal-actions { display: flex; gap: 8px; margin-top: 18px; }
+    .modal-actions > * { flex: 1; }
+    .data-actions { display: grid; gap: 9px; }
+
+    .toast-wrap {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      z-index: 60;
+      display: grid;
+      gap: 8px;
+      max-width: min(370px, calc(100vw - 36px));
+    }
+
+    .toast {
+      background: #1e1e26;
+      border: 1px solid #454552;
+      color: var(--text);
+      border-radius: 12px;
+      padding: 11px 14px;
+      font-size: 12px;
+      line-height: 1.4;
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.55);
+      animation: toastIn 0.26s var(--ease-apple) both;
+    }
+
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    footer {
+      color: #6b6b7a;
+      text-align: center;
+      font-size: 11px;
+      padding: 28px 0 0;
+    }
+
+    @media (max-width: 760px) {
+      .layout, .lower { grid-template-columns: 1fr; }
+      .stats { gap: 8px; }
+      .stat { padding: 13px; }
+      .panel { padding: 18px; }
+    }
+
+    @media (max-width: 560px) {
+      .shell { width: min(100% - 24px, 1120px); }
+      main { padding-top: 20px; }
+      .hero-top { display: block; }
+      .total { text-align: left; margin-top: 18px; }
+      .total strong { font-size: 32px; }
+      .grid3, .grid2 { grid-template-columns: 1fr; }
+      .stats { grid-template-columns: 1fr 1fr; }
+      .stats .stat:last-child { grid-column: 1 / -1; }
+      .preview { align-items: flex-start; flex-direction: column; }
+      .form-actions { flex-direction: column; }
+      .entry { align-items: flex-start; }
+      .entry-right { align-self: center; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        scroll-behavior: auto !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="shell topbar">
+      <div class="brand">
+        <span class="brand-mark"></span>
+        <span>Goal &amp; Shift Tracker</span>
+      </div>
+      <div class="top-actions">
+        <button class="btn ghost" type="button" id="edit-goal-top">Edit goal</button>
+        <button class="btn" type="button" id="open-data" aria-label="Open data and backup settings">Data &amp; backup</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="shell">
+    <section class="hero" aria-labelledby="goal-title">
+      <div class="hero-top">
+        <div class="hero-copy">
+          <div class="eyebrow">Your current target</div>
+          <h1 id="goal-title">Final Goal</h1>
+          <button class="goal-edit" type="button" id="edit-goal-inline">Edit goal &amp; target ↗</button>
+        </div>
+        <div class="total">
+          <strong id="total-display">$0.00</strong>
+          <span id="target-display">of $1,500.00</span>
+        </div>
+      </div>
+
+      <div class="progress-area">
+        <div class="progress-meta">
+          <span id="progress-caption">Start by logging your first entry</span>
+          <span id="percent-display">0.0%</span>
+        </div>
+        <div class="track" id="progress-track" role="progressbar" aria-label="Goal progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <div class="fill" id="progress-fill"></div>
+        </div>
+        <div class="hero-bottom">
+          <span id="remaining-display">$1,500.00 remaining</span>
+          <span id="entry-count">0 entries</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="stats" aria-label="Goal summary">
+      <div class="stat">
+        <div class="eyebrow">Total saved</div>
+        <div class="value" id="stat-total">$0.00</div>
+        <div class="hint">All shifts and added funds combined</div>
+      </div>
+      <div class="stat">
+        <div class="eyebrow">Still to go</div>
+        <div class="value" id="stat-remaining">$1,500.00</div>
+        <div class="hint">Amount remaining to reach target</div>
+      </div>
+      <div class="stat">
+        <div class="eyebrow">Average entry</div>
+        <div class="value" id="stat-average">$0.00</div>
+        <div class="hint">Mean contribution per recorded item</div>
+      </div>
+    </section>
+
+    <div class="layout">
+      <section class="panel" aria-labelledby="shift-form-heading">
+        <div class="panel-head">
+          <div>
+            <h2 id="shift-form-heading">Log a shift</h2>
+            <p class="sub">Calculate paid hours, subtract breaks and record shift earnings to your goal.</p>
+          </div>
+          <button class="btn" type="button" id="paste-btn">Paste</button>
+        </div>
+
+        <div class="paste-box hidden" id="paste-box">
+          <div class="eyebrow" style="margin-bottom:8px">Smart auto paste &amp; manual parser</div>
+          <div class="notice info hidden" id="paste-status" style="margin-top:0;margin-bottom:10px" role="status"></div>
+          <textarea id="agent-text" rows="7" placeholder="Date: 11 December&#10;Timing: 5pm-11pm&#10;Break: nil&#10;Venue: Fullerton&#10;Department: Banquet&#10;Rate: 14$"></textarea>
+          <div class="paste-actions">
+            <button class="btn" type="button" id="sample-agent">Load sample</button>
+            <button class="btn primary" type="button" id="parse-agent">Parse details</button>
+          </div>
+        </div>
+
+        <form id="shift-form" novalidate>
+          <div class="grid3">
+            <div class="field">
+              <label for="shift-date">Date</label>
+              <input id="shift-date" type="text" placeholder="e.g. 11 December" required>
+            </div>
+            <div class="field">
+              <label for="shift-time">Shift timing</label>
+              <input id="shift-time" type="text" value="1pm-10pm" placeholder="1pm-10pm" required>
+            </div>
+            <div class="field">
+              <label for="shift-break">Break</label>
+              <input id="shift-break" type="text" value="45m" placeholder="45m or 4:45pm-5:30pm">
+            </div>
+            <div class="field">
+              <label for="shift-venue">Venue / workplace</label>
+              <input id="shift-venue" type="text" placeholder="e.g. Fullerton Bay">
+            </div>
+            <div class="field">
+              <label for="shift-dept">Department</label>
+              <input id="shift-dept" type="text" placeholder="e.g. Banquet">
+            </div>
+            <div class="field">
+              <label for="shift-rate">Hourly rate</label>
+              <div class="prefix">
+                <b>$</b>
+                <input id="shift-rate" type="number" min="0" max="500" step=".01" value="14" required>
+              </div>
+            </div>
+          </div>
+
+          <div class="preview">
+            <div class="preview-copy">
+              <p id="calc-breakdown">9.00h shift − 0.75h break = 8.25h paid</p>
+              <small id="calc-meta">Review shift details before saving to your goal.</small>
+            </div>
+            <div class="preview-total" id="shift-total">+$115.50</div>
+          </div>
+
+          <div id="shift-error" class="notice hidden" role="alert"></div>
+
+          <div class="form-actions">
+            <button class="btn primary" type="submit">＋ Add shift to goal</button>
+            <button class="btn" type="button" id="copy-agent">Copy shift summary</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="panel" aria-labelledby="custom-form-heading">
+        <div class="panel-head">
+          <div>
+            <h2 id="custom-form-heading">Add savings or other income</h2>
+            <p class="sub">Record item sales, bonuses or direct savings into your goal.</p>
+          </div>
+        </div>
+
+        <form id="custom-form" novalidate>
+          <div class="field">
+            <label for="custom-source">Source</label>
+            <input id="custom-source" type="text" placeholder="e.g. Savings deposit" required>
+            <div class="preset-row">
+              <button class="chip" type="button" data-source="Savings">Savings</button>
+              <button class="chip" type="button" data-source="Item sold">Item sold</button>
+              <button class="chip" type="button" data-source="Bonus">Bonus</button>
+            </div>
+          </div>
+
+          <div class="field" style="margin-top:15px">
+            <label for="custom-amount">Amount</label>
+            <div class="prefix">
+              <b>$</b>
+              <input id="custom-amount" type="number" min=".01" step=".01" placeholder="0.00" required>
+            </div>
+          </div>
+
+          <div class="field" style="margin-top:15px">
+            <label for="custom-note">Note (optional)</label>
+            <input id="custom-note" type="text" maxlength="240" placeholder="Short note">
+          </div>
+
+          <button class="btn primary" style="width:100%;margin-top:17px" type="submit">＋ Add to goal</button>
+        </form>
+
+        <div class="notice info" style="margin-top:18px">
+          Entries are saved locally in this browser on this device. Export a JSON backup regularly to keep a copy.
+        </div>
+      </section>
+    </div>
+
+    <div class="lower">
+      <section class="panel" aria-labelledby="sources-heading">
+        <div class="panel-head">
+          <div>
+            <h2 id="sources-heading">Where it comes from</h2>
+            <p class="sub">Your contributions by source.</p>
+          </div>
+        </div>
+        <div id="sources-list"></div>
+      </section>
+
+      <section class="panel" aria-labelledby="history-heading">
+        <div class="panel-head">
+          <div>
+            <h2 id="history-heading">Transaction history</h2>
+            <p class="sub">Edit or delete recorded entries.</p>
+          </div>
+          <div class="history-tools">
+            <select id="history-filter" aria-label="Filter entries by source">
+              <option value="ALL">All sources</option>
+            </select>
+          </div>
+        </div>
+        <div class="history-list" id="history-list"></div>
+      </section>
+    </div>
+
+    <footer>Local-first goal &amp; shift tracker · Stored in browser storage unless exported.</footer>
+  </main>
+
+  <!-- MODAL: EDIT GOAL -->
+  <div class="modal-backdrop" id="goal-modal" role="dialog" aria-modal="true" aria-labelledby="goal-modal-title">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 id="goal-modal-title">Edit your goal</h3>
+        <button class="icon-btn" type="button" data-close="goal-modal" aria-label="Close modal">✕</button>
+      </div>
+      <form id="goal-form" novalidate>
+        <div class="field">
+          <label for="goal-name-input">Goal name</label>
+          <input id="goal-name-input" type="text" maxlength="80" required>
+        </div>
+        <div class="field" style="margin-top:13px">
+          <label for="goal-target-input">Target amount</label>
+          <div class="prefix">
+            <b>$</b>
+            <input id="goal-target-input" type="number" min=".01" step=".01" required>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button class="btn" type="button" data-close="goal-modal">Cancel</button>
+          <button class="btn primary" type="submit">Save goal</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: EDIT ENTRY -->
+  <div class="modal-backdrop" id="edit-entry-modal" role="dialog" aria-modal="true" aria-labelledby="edit-entry-title">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 id="edit-entry-title">Edit entry</h3>
+        <button class="icon-btn" type="button" data-close="edit-entry-modal" aria-label="Close modal">✕</button>
+      </div>
+      <form id="edit-entry-form" novalidate>
+        <input type="hidden" id="edit-entry-id">
+        <div class="grid2">
+          <div class="field">
+            <label for="edit-entry-source">Source</label>
+            <input id="edit-entry-source" type="text" maxlength="80" required>
+          </div>
+          <div class="field">
+            <label for="edit-entry-amount">Amount</label>
+            <div class="prefix">
+              <b>$</b>
+              <input id="edit-entry-amount" type="number" min=".01" step=".01" required>
+            </div>
+          </div>
+        </div>
+        <div class="field" style="margin-top:13px">
+          <label for="edit-entry-date">Date</label>
+          <input id="edit-entry-date" type="text" maxlength="60">
+        </div>
+        <div class="field" style="margin-top:13px">
+          <label for="edit-entry-summary">Summary</label>
+          <input id="edit-entry-summary" type="text" maxlength="240">
+        </div>
+        <div class="field" style="margin-top:13px">
+          <label for="edit-entry-note">Note</label>
+          <input id="edit-entry-note" type="text" maxlength="240">
+        </div>
+        <div class="modal-actions">
+          <button class="btn" type="button" data-close="edit-entry-modal">Cancel</button>
+          <button class="btn primary" type="submit">Save entry</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: DATA & BACKUP -->
+  <div class="modal-backdrop" id="data-modal" role="dialog" aria-modal="true" aria-labelledby="data-modal-title">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 id="data-modal-title">Data &amp; backup</h3>
+        <button class="icon-btn" type="button" data-close="data-modal" aria-label="Close modal">✕</button>
+      </div>
+      <p class="sub" style="margin:-7px 0 16px">
+        Backups include your goal, default hourly rate and transaction history.
+      </p>
+      <div class="data-actions">
+        <button class="btn" type="button" id="export-json">↓ Export JSON backup</button>
+        <button class="btn" type="button" id="export-csv">↓ Export history as CSV</button>
+        <label class="btn" for="import-file" style="display:block;text-align:center">
+          ↑ Import JSON backup
+          <input id="import-file" type="file" accept=".json,application/json" hidden>
+        </label>
+        <button class="btn danger" type="button" id="reset-data">Reset all entries</button>
+      </div>
+      <p class="sub" style="margin-top:14px">
+        Importing a JSON backup replaces your current goal and entries in this browser.
+      </p>
+    </div>
+  </div>
+
+  <div class="toast-wrap" id="toast-wrap" aria-live="polite" aria-atomic="true"></div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const STORAGE_KEY = "bw_redbar_goal_shift_v1";
+      const LEGACY_KEYS = ["goal_shift_tracker_v2_state", "bw_redbar_goal_shift_v2"];
+
+      const $ = id => document.getElementById(id);
+      const todayLabel = () => new Intl.DateTimeFormat("en-SG", { day: "numeric", month: "long" }).format(new Date());
+      const money = value => "$" + (Number(value) || 0).toLocaleString("en-SG", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      const round2 = value => Math.round((Number(value) + Number.EPSILON) * 100) / 100;
+      const fmtHours = hours => `${Number(hours || 0).toFixed(2)}h`;
+
+      function makeId(prefix = "entry") {
+        if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+          return `${prefix}_${crypto.randomUUID()}`;
+        }
+        return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+      }
+
+      const state = {
+        goalTitle: "Final Goal",
+        goalTarget: 1500,
+        defaultRate: 14,
+        entries: []
+      };
+
+      let resetArmed = false;
+      let resetTimer = null;
+
+      function toast(message) {
+        const node = document.createElement("div");
+        node.className = "toast";
+        node.textContent = message;
+        $("toast-wrap").appendChild(node);
+        window.setTimeout(() => node.remove(), 3400);
+      }
+
+      function setShiftError(message = "") {
+        const el = $("shift-error");
+        el.textContent = message;
+        el.classList.toggle("hidden", !message);
+      }
+
+      function safeNumber(value, fallback, min = 0, max = 1e9) {
+        const n = Number(value);
+        return Number.isFinite(n) && n >= min && n <= max ? n : fallback;
+      }
+
+      function normalizeEntry(item, index = 0) {
+        if (!item || typeof item !== "object") return null;
+        const amount = Number(item.amount);
+        if (!Number.isFinite(amount) || amount <= 0 || amount > 1e9) return null;
+        const source = String(item.source || "Other").trim().slice(0, 80) || "Other";
+        const summary = String(item.summary || "").trim().slice(0, 240);
+        const note = String(item.note || "").trim().slice(0, 240);
+        const createdAt = String(item.createdAt || todayLabel()).trim().slice(0, 60) || todayLabel();
+        const id = String(item.id || makeId(`entry_${index}`)).slice(0, 100);
+        return { id, source, amount: round2(amount), summary, note, createdAt };
+      }
+
+      function persist() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (err) {
+          console.error("Failed to save state:", err);
+          toast("Could not save changes to browser storage.");
+        }
+      }
+
+      function extractSingleGoalPayload(data) {
+        if (!data || typeof data !== "object") throw new Error("Invalid backup data.");
+
+        if (Array.isArray(data.goals) && data.goals.length > 0) {
+          const firstGoal = data.goals[0];
+          const goalTitle = String(firstGoal.name || firstGoal.goalTitle || "Final Goal").trim().slice(0, 80) || "Final Goal";
+          const goalTarget = round2(safeNumber(firstGoal.target ?? firstGoal.goalTarget, 1500, 0.01, 1e9));
+          const defaultRate = round2(safeNumber(data.defaultRate, 14, 0, 500));
+          const rawEntries = Array.isArray(data.entries)
+            ? data.entries.filter(e => !e.goalId || e.goalId === firstGoal.id)
+            : [];
+          const entries = rawEntries.map((item, i) => normalizeEntry(item, i)).filter(Boolean);
+          return { goalTitle, goalTarget, defaultRate, entries };
+        }
+
+        const goalTitle = String(data.goalTitle || data.name || "Final Goal").trim().slice(0, 80) || "Final Goal";
+        const goalTarget = round2(safeNumber(data.goalTarget ?? data.target, 1500, 0.01, 1e9));
+        const defaultRate = round2(safeNumber(data.defaultRate, 14, 0, 500));
+        const entries = Array.isArray(data.entries)
+          ? data.entries.map((item, i) => normalizeEntry(item, i)).filter(Boolean)
+          : [];
+        return { goalTitle, goalTarget, defaultRate, entries };
+      }
+
+      function load() {
+        try {
+          let raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) {
+            for (const key of LEGACY_KEYS) {
+              const candidate = localStorage.getItem(key);
+              if (candidate) {
+                raw = candidate;
+                break;
+              }
+            }
+          }
+          if (!raw) return;
+          const parsed = JSON.parse(raw);
+          const next = extractSingleGoalPayload(parsed);
+          state.goalTitle = next.goalTitle;
+          state.goalTarget = next.goalTarget;
+          state.defaultRate = next.defaultRate;
+          state.entries = next.entries;
+          persist();
+        } catch (err) {
+          console.error("Failed to load saved data:", err);
+          toast("Saved data could not be read. Using default goal settings.");
+        }
+      }
+
+      function parseTimeToken(token) {
+        const s = String(token || "").trim().toLowerCase().replace(/\s+/g, "");
+        if (!s) return null;
+        let h, mins, period = null;
+
+        let m = s.match(/^(\d{1,2}):(\d{2})(am|pm)?$/);
+        if (m) {
+          h = Number(m[1]);
+          mins = Number(m[2]);
+          period = m[3] || null;
+        } else {
+          m = s.match(/^(\d{1,2})(?::?(\d{2}))?(am|pm)$/);
+          if (m) {
+            h = Number(m[1]);
+            mins = Number(m[2] || 0);
+            period = m[3];
+          } else {
+            m = s.match(/^(\d{1,2}):(\d{2})$/);
+            if (m) {
+              h = Number(m[1]);
+              mins = Number(m[2]);
+            } else {
+              m = s.match(/^(\d{3,4})(am|pm)$/);
+              if (!m) return null;
+              const digits = m[1];
+              h = Number(digits.slice(0, -2));
+              mins = Number(digits.slice(-2));
+              period = m[2];
+            }
+          }
+        }
+
+        if (mins < 0 || mins > 59) return null;
+        if (period) {
+          if (h < 1 || h > 12) return null;
+          if (period === "am") h = h === 12 ? 0 : h;
+          else h = h === 12 ? 12 : h + 12;
+        } else if (h < 0 || h > 23) {
+          return null;
+        }
+        return h * 60 + mins;
+      }
+
+      function parseDurationText(text) {
+        const raw = String(text ?? "").trim();
+        if (!raw || /^(nil|none|n\/?a|no\s*break|zero|-+|0+)$/i.test(raw)) {
+          return { hours: 0 };
+        }
+        const simple = raw.match(/^(\d+(?:\.\d+)?)\s*(h|hr|hrs|hour|hours|m|min|mins|minute|minutes)?$/i);
+        if (simple) {
+          const n = Number(simple[1]);
+          const unit = (simple[2] || "m").toLowerCase();
+          const hours = /^(h|hr|hrs|hour|hours)$/.test(unit) ? n : n / 60;
+          if (!Number.isFinite(hours) || hours < 0 || hours > 24) {
+            return { error: "Break duration must be between 0 and 24 hours." };
+          }
+          return { hours };
+        }
+        const parts = raw.split(/\s*(?:-|–|—|to)\s*/i);
+        if (parts.length !== 2) {
+          return { error: "Use a break like 45m, 1h, nil, or 4:45pm-5:30pm." };
+        }
+        const start = parseTimeToken(parts[0]);
+        const end = parseTimeToken(parts[1]);
+        if (start === null || end === null) {
+          return { error: "Could not read break time range. Try 4:45pm-5:30pm." };
+        }
+        let mins = end - start;
+        if (mins < 0) mins += 1440;
+        if (mins === 0) return { error: "Break start and end times cannot be identical." };
+        return { hours: mins / 60 };
+      }
+
+      function parseShiftRangeText(text) {
+        const raw = String(text || "").trim();
+        const parts = raw.split(/\s*(?:-|–|—|to)\s*/i);
+        if (parts.length !== 2) {
+          return { error: "Enter shift timing like 1pm-10pm or 13:00-22:00." };
+        }
+        const start = parseTimeToken(parts[0]);
+        const end = parseTimeToken(parts[1]);
+        if (start === null || end === null) {
+          return { error: "Shift timing is invalid. Examples: 1pm-10pm, 4:45pm-11pm, 13:00-22:00." };
+        }
+        let mins = end - start;
+        if (mins <= 0) mins += 1440;
+        if (mins > 24 * 60) return { error: "Shift duration cannot exceed 24 hours." };
+        return { hours: mins / 60 };
+      }
+
+      function calculateShift() {
+        const shift = parseShiftRangeText($("shift-time").value);
+        const br = parseDurationText($("shift-break").value);
+        const rate = Number($("shift-rate").value);
+        if (shift.error) return { error: shift.error };
+        if (br.error) return { error: br.error };
+        if (!Number.isFinite(rate) || rate < 0 || rate > 500) {
+          return { error: "Enter an hourly rate between $0 and $500." };
+        }
+        if (br.hours > shift.hours) {
+          return { error: "Break duration cannot exceed total shift hours." };
+        }
+        const paid = shift.hours - br.hours;
+        const earned = round2(paid * rate);
+        return { gross: shift.hours, breakHours: br.hours, paid, rate, earned };
+      }
+
+      function updateShiftPreview() {
+        const calc = calculateShift();
+        if (calc.error) {
+          $("calc-breakdown").textContent = "Check shift timing, break or rate";
+          $("calc-meta").textContent = calc.error;
+          $("shift-total").textContent = "—";
+          setShiftError(calc.error);
+          return false;
+        }
+        setShiftError("");
+        $("calc-breakdown").textContent = `${fmtHours(calc.gross)} shift − ${fmtHours(calc.breakHours)} break = ${fmtHours(calc.paid)} paid`;
+        const parts = [$("shift-date").value.trim(), $("shift-venue").value.trim(), $("shift-dept").value.trim()].filter(Boolean);
+        $("calc-meta").textContent = `${parts.join(" · ") || "Shift entry"} · ${money(calc.rate)}/hr`;
+        $("shift-total").textContent = `+${money(calc.earned)}`;
+        return true;
+      }
+
+      function applyParsedText(rawText, sourceLabel = "clipboard") {
+        const cleaned = String(rawText || "").trim();
+        if (!cleaned) {
+          toast("No shift text found to parse.");
+          return false;
+        }
+
+        const fieldMap = new Map();
+        for (const line of cleaned.split(/\r?\n/)) {
+          const idx = line.indexOf(":");
+          if (idx === -1) continue;
+          const key = line.slice(0, idx).trim().toLowerCase().replace(/\s+/g, " ");
+          const val = line.slice(idx + 1).trim();
+          if (key && val) fieldMap.set(key, val);
+        }
+
+        let matchedAny = false;
+        const setIfPresent = (inputId, keys) => {
+          for (const k of keys) {
+            if (fieldMap.has(k)) {
+              $(inputId).value = fieldMap.get(k);
+              matchedAny = true;
+              return;
+            }
+          }
+        };
+
+        setIfPresent("shift-date", ["date", "work date", "shift date", "day"]);
+        setIfPresent("shift-time", ["timing", "time", "shift timing", "shift time", "shift", "hours"]);
+        setIfPresent("shift-break", ["break", "break duration", "meal break"]);
+        setIfPresent("shift-venue", ["hotel", "venue", "workplace", "location", "outlet", "site"]);
+        setIfPresent("shift-dept", ["department", "dept", "role", "position", "section"]);
+
+        for (const [k, val] of fieldMap.entries()) {
+          if (k === "rate" || k.includes("hourly rate") || k.includes("pay rate") || k.includes("wage")) {
+            const match = val.match(/\$?\s*(\d+(?:\.\d+)?)/);
+            if (match) {
+              const rateNum = Number(match[1]);
+              if (Number.isFinite(rateNum) && rateNum >= 0 && rateNum <= 500) {
+                $("shift-rate").value = rateNum;
+                state.defaultRate = rateNum;
+                persist();
+                matchedAny = true;
+              }
+            }
+          }
+        }
+
+        if (!fieldMap.has("timing") && !fieldMap.has("time") && !fieldMap.has("shift")) {
+          const rangeMatch = cleaned.match(/(\d{1,2}(?::\d{2})?\s*(?:am|pm)?\s*(?:-|–|—|to)\s*\d{1,2}(?::\d{2})?\s*(?:am|pm)?)/i);
+          if (rangeMatch) {
+            $("shift-time").value = rangeMatch[1].replace(/\s+/g, "");
+            matchedAny = true;
+          }
+        }
+
+        if (!fieldMap.has("rate")) {
+          const rateMatch = cleaned.match(/(?:\$\s*(\d+(?:\.\d+)?)|(\d+(?:\.\d+)?)\s*(?:\$\s*\/\s*hr|\/\s*hr|per\s*hr|ph))/i);
+          const rawRate = rateMatch ? (rateMatch[1] || rateMatch[2]) : null;
+          if (rawRate) {
+            const rateNum = Number(rawRate);
+            if (Number.isFinite(rateNum) && rateNum >= 0 && rateNum <= 500) {
+              $("shift-rate").value = rateNum;
+              state.defaultRate = rateNum;
+              persist();
+              matchedAny = true;
+            }
+          }
+        }
+
+        updateShiftPreview();
+
+        if (!matchedAny) {
+          $("agent-text").value = cleaned;
+          $("paste-box").classList.remove("hidden");
+          $("paste-status").textContent = `Read text from ${sourceLabel}, but could not automatically recognise shift fields. Please review or edit below.`;
+          $("paste-status").classList.remove("hidden");
+          toast("No recognisable shift fields found. Please check the text.");
+          return false;
+        }
+
+        $("paste-status").classList.add("hidden");
+        toast(`Parsed shift details from ${sourceLabel}. Review before saving.`);
+        return true;
+      }
+
+      async function handlePasteButtonClick() {
+        const pasteBox = $("paste-box");
+        const statusEl = $("paste-status");
+
+        if (navigator.clipboard && typeof navigator.clipboard.readText === "function") {
+          try {
+            const clipText = await navigator.clipboard.readText();
+            if (clipText && clipText.trim()) {
+              $("agent-text").value = clipText;
+              applyParsedText(clipText, "clipboard");
+              return;
+            }
+            pasteBox.classList.remove("hidden");
+            statusEl.textContent = "Your clipboard is empty. Paste shift text manually below or load a sample.";
+            statusEl.classList.remove("hidden");
+            $("agent-text").focus();
+            toast("Clipboard is empty.");
+            return;
+          } catch (err) {
+            pasteBox.classList.remove("hidden");
+            statusEl.textContent = "Clipboard access was denied or blocked by browser permissions. Paste your shift text manually below and click Parse details.";
+            statusEl.classList.remove("hidden");
+            $("agent-text").focus();
+            toast("Clipboard permission unavailable — manual paste enabled.");
+            return;
+          }
+        }
+
+        pasteBox.classList.remove("hidden");
+        statusEl.textContent = "Automatic clipboard reading is unavailable in this browser. Paste shift text below and click Parse details.";
+        statusEl.classList.remove("hidden");
+        $("agent-text").focus();
+        toast("Manual paste box opened.");
+      }
+
+      function copyShiftSummary() {
+        const lines = [
+          ["Date", $("shift-date").value.trim() || todayLabel()],
+          ["Timing", $("shift-time").value.trim() || "-"],
+          ["Break", $("shift-break").value.trim() || "nil"],
+          ["Venue", $("shift-venue").value.trim() || "-"],
+          ["Department", $("shift-dept").value.trim() || "-"],
+          ["Rate", `$${$("shift-rate").value}`]
+        ];
+        const text = lines.map(([k, v]) => `${k}: ${v}`).join("\n");
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+          navigator.clipboard.writeText(text)
+            .then(() => toast("Shift summary copied to clipboard."))
+            .catch(() => fallbackCopy(text));
+        } else {
+          fallbackCopy(text);
+        }
+      }
+
+      function fallbackCopy(text) {
+        const area = document.createElement("textarea");
+        area.value = text;
+        area.style.position = "fixed";
+        area.style.opacity = "0";
+        document.body.appendChild(area);
+        area.select();
+        try {
+          document.execCommand("copy");
+          toast("Shift summary copied.");
+        } catch {
+          toast("Could not copy to clipboard.");
+        }
+        area.remove();
+      }
+
+      function el(tag, className, text) {
+        const node = document.createElement(tag);
+        if (className) node.className = className;
+        if (text !== undefined) node.textContent = text;
+        return node;
+      }
+
+      function renderSources(total) {
+        const root = $("sources-list");
+        root.replaceChildren();
+
+        const groups = new Map();
+        for (const entry of state.entries) {
+          const item = groups.get(entry.source) || { amount: 0, count: 0 };
+          item.amount = round2(item.amount + entry.amount);
+          item.count += 1;
+          groups.set(entry.source, item);
+        }
+
+        const sorted = [...groups.entries()].sort((a, b) => b[1].amount - a[1].amount);
+        if (!sorted.length) {
+          root.appendChild(el("div", "empty", "No money recorded yet."));
+          return;
+        }
+
+        for (const [name, data] of sorted) {
+          const row = el("div", "source-row");
+          const top = el("div", "source-top");
+          const share = total > 0 ? Math.round((data.amount / total) * 100) : 0;
+          top.append(
+            el("span", "source-name", `${name} · ${data.count}`),
+            el("span", "source-amount", `${money(data.amount)} · ${share}%`)
+          );
+          const track = el("div", "source-track");
+          const fill = el("div", "source-fill");
+          fill.style.width = `${total > 0 ? (data.amount / total) * 100 : 0}%`;
+          track.appendChild(fill);
+          row.append(top, track);
+          root.appendChild(row);
+        }
+      }
+
+      function renderHistory() {
+        const filterSelect = $("history-filter");
+        const previousFilter = filterSelect.value;
+        const sources = [...new Set(state.entries.map(e => e.source))].sort((a, b) => a.localeCompare(b));
+
+        filterSelect.replaceChildren(new Option("All sources", "ALL"));
+        for (const src of sources) {
+          filterSelect.add(new Option(src, src));
+        }
+        filterSelect.value = sources.includes(previousFilter) ? previousFilter : "ALL";
+
+        const filtered = state.entries.filter(e => filterSelect.value === "ALL" || e.source === filterSelect.value);
+        const list = $("history-list");
+        list.replaceChildren();
+
+        if (!filtered.length) {
+          list.appendChild(el("div", "empty", state.entries.length ? "No entries match this filter." : "Your entries will appear here."));
+          return;
+        }
+
+        for (const entry of filtered) {
+          const article = el("article", "entry");
+          const main = el("div", "entry-main");
+          const title = el("div", "entry-title");
+          title.append(el("span", "", entry.source), el("span", "entry-date", entry.createdAt || ""));
+          main.appendChild(title);
+          if (entry.summary) main.appendChild(el("div", "entry-detail", entry.summary));
+          if (entry.note) main.appendChild(el("div", "entry-detail", entry.note));
+
+          const right = el("div", "entry-right");
+          right.appendChild(el("span", "entry-amount", `+${money(entry.amount)}`));
+
+          const editBtn = el("button", "icon-btn", "Edit");
+          editBtn.type = "button";
+          editBtn.setAttribute("aria-label", `Edit ${entry.source} entry of ${money(entry.amount)}`);
+          editBtn.addEventListener("click", () => openEditEntryModal(entry.id));
+
+          const delBtn = el("button", "icon-btn", "✕");
+          delBtn.type = "button";
+          delBtn.title = "Delete entry";
+          delBtn.setAttribute("aria-label", `Delete ${entry.source} entry of ${money(entry.amount)}`);
+          delBtn.addEventListener("click", () => deleteEntry(entry.id));
+
+          right.append(editBtn, delBtn);
+          article.append(main, right);
+          list.appendChild(article);
+        }
+      }
+
+      function render() {
+        const total = round2(state.entries.reduce((sum, e) => sum + e.amount, 0));
+        const target = state.goalTarget;
+        const pct = target > 0 ? (total / target) * 100 : 0;
+        const clampedPct = Math.min(100, Math.max(0, pct));
+        const remaining = Math.max(0, round2(target - total));
+
+        $("goal-title").textContent = state.goalTitle;
+        document.title = `${state.goalTitle} — Goal & Shift Tracker`;
+        $("total-display").textContent = money(total);
+        $("target-display").textContent = `of ${money(target)}`;
+        $("percent-display").textContent = `${pct.toFixed(1)}%`;
+        $("progress-fill").style.width = `${clampedPct}%`;
+        $("progress-track").setAttribute("aria-valuenow", String(clampedPct));
+        $("progress-caption").textContent = total === 0
+          ? "Start by logging your first entry"
+          : pct >= 100
+            ? "Target reached"
+            : `${pct.toFixed(1)}% of target reached`;
+        $("remaining-display").textContent = remaining > 0
+          ? `${money(remaining)} remaining`
+          : `Target reached${total > target ? ` · ${money(round2(total - target))} above target` : ""}`;
+        $("entry-count").textContent = `${state.entries.length} ${state.entries.length === 1 ? "entry" : "entries"}`;
+
+        $("stat-total").textContent = money(total);
+        $("stat-remaining").textContent = money(remaining);
+        $("stat-average").textContent = money(state.entries.length ? total / state.entries.length : 0);
+
+        renderSources(total);
+        renderHistory();
+        updateShiftPreview();
+      }
+
+      function openModal(modalId) {
+        const backdrop = $(modalId);
+        backdrop.classList.add("open");
+        const focusTarget = backdrop.querySelector("input:not([type=hidden]), textarea");
+        if (focusTarget) window.setTimeout(() => focusTarget.focus(), 40);
+      }
+
+      function closeModal(modalId) {
+        $(modalId).classList.remove("open");
+      }
+
+      function openGoalModal() {
+        $("goal-name-input").value = state.goalTitle;
+        $("goal-target-input").value = state.goalTarget.toFixed(2);
+        openModal("goal-modal");
+      }
+
+      function addEntry(source, amount, summary, note = "", dateOverride = "") {
+        const entry = {
+          id: makeId("entry"),
+          source: String(source).trim().slice(0, 80),
+          amount: round2(amount),
+          summary: String(summary || "").trim().slice(0, 240),
+          note: String(note || "").trim().slice(0, 240),
+          createdAt: String(dateOverride || todayLabel()).trim().slice(0, 60) || todayLabel()
+        };
+        state.entries.unshift(entry);
+        persist();
+        render();
+        toast(`Added ${money(entry.amount)} to ${state.goalTitle}.`);
+      }
+
+      function openEditEntryModal(entryId) {
+        const entry = state.entries.find(e => e.id === entryId);
+        if (!entry) return;
+        $("edit-entry-id").value = entry.id;
+        $("edit-entry-source").value = entry.source;
+        $("edit-entry-amount").value = entry.amount.toFixed(2);
+        $("edit-entry-date").value = entry.createdAt || "";
+        $("edit-entry-summary").value = entry.summary || "";
+        $("edit-entry-note").value = entry.note || "";
+        openModal("edit-entry-modal");
+      }
+
+      function deleteEntry(entryId) {
+        const entry = state.entries.find(e => e.id === entryId);
+        if (!entry) return;
+        if (!confirm(`Delete this ${money(entry.amount)} ${entry.source} entry?`)) return;
+        state.entries = state.entries.filter(e => e.id !== entryId);
+        persist();
+        render();
+        toast("Entry deleted.");
+      }
+
+      function downloadFile(filename, content, mimeType) {
+        const blob = new Blob([content], { type: mimeType });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+
+      function exportJSON() {
+        downloadFile("goal-shift-backup.json", JSON.stringify(state, null, 2), "application/json");
+        toast("JSON backup exported.");
+      }
+
+      function csvCell(value) {
+        return `"${String(value ?? "").replace(/"/g, '""')}"`;
+      }
+
+      function exportCSV() {
+        const rows = [
+          ["Date", "Source", "Amount", "Summary", "Note"],
+          ...state.entries.map(e => [e.createdAt, e.source, e.amount.toFixed(2), e.summary, e.note])
+        ];
+        const csvContent = "\uFEFF" + rows.map(r => r.map(csvCell).join(",")).join("\n");
+        downloadFile("goal-shift-entries.csv", csvContent, "text/csv;charset=utf-8");
+        toast("CSV exported.");
+      }
+
+      function handleImportFile(file) {
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(String(reader.result || ""));
+            const next = extractSingleGoalPayload(parsed);
+            if (!confirm(`Import goal "${next.goalTitle}" (${money(next.goalTarget)}) and ${next.entries.length} entries, replacing current data?`)) {
+              $("import-file").value = "";
+              return;
+            }
+            state.goalTitle = next.goalTitle;
+            state.goalTarget = next.goalTarget;
+            state.defaultRate = next.defaultRate;
+            state.entries = next.entries;
+            $("shift-rate").value = state.defaultRate;
+            persist();
+            render();
+            closeModal("data-modal");
+            toast("Backup imported.");
+          } catch (err) {
+            toast(`Import failed: ${err && err.message ? err.message : "Invalid JSON backup."}`);
+          }
+          $("import-file").value = "";
+        };
+        reader.onerror = () => {
+          toast("Could not read selected file.");
+          $("import-file").value = "";
+        };
+        reader.readAsText(file);
+      }
+
+      function resetAllData() {
+        if (!resetArmed) {
+          resetArmed = true;
+          $("reset-data").textContent = "Confirm reset — erase all entries";
+          toast("Click again within 5 seconds to confirm reset.");
+          window.clearTimeout(resetTimer);
+          resetTimer = window.setTimeout(() => {
+            resetArmed = false;
+            $("reset-data").textContent = "Reset all entries";
+          }, 5000);
+          return;
+        }
+        window.clearTimeout(resetTimer);
+        resetArmed = false;
+        $("reset-data").textContent = "Reset all entries";
+        state.entries = [];
+        persist();
+        render();
+        closeModal("data-modal");
+        toast("All entries have been reset.");
+      }
+
+      function bindEvents() {
+        ["edit-goal-top", "edit-goal-inline"].forEach(id => {
+          $(id).addEventListener("click", openGoalModal);
+        });
+
+        $("goal-form").addEventListener("submit", e => {
+          e.preventDefault();
+          const title = $("goal-name-input").value.trim();
+          const target = Number($("goal-target-input").value);
+          if (!title) {
+            toast("Enter a goal name.");
+            $("goal-name-input").focus();
+            return;
+          }
+          if (!Number.isFinite(target) || target <= 0 || target > 1e9) {
+            toast("Enter a valid target amount greater than $0.");
+            $("goal-target-input").focus();
+            return;
+          }
+          state.goalTitle = title.slice(0, 80);
+          state.goalTarget = round2(target);
+          persist();
+          closeModal("goal-modal");
+          render();
+          toast("Goal updated.");
+        });
+
+        ["shift-date", "shift-time", "shift-break", "shift-venue", "shift-dept", "shift-rate"].forEach(id => {
+          $(id).addEventListener("input", () => {
+            updateShiftPreview();
+            if (id === "shift-rate") {
+              const rateVal = Number($("shift-rate").value);
+              if (Number.isFinite(rateVal) && rateVal >= 0 && rateVal <= 500) {
+                state.defaultRate = rateVal;
+                persist();
+              }
+            }
+          });
+        });
+
+        $("shift-form").addEventListener("submit", e => {
+          e.preventDefault();
+          if (!updateShiftPreview()) return;
+          const calc = calculateShift();
+          if (calc.earned <= 0) {
+            setShiftError("Shift earnings equal $0.00. Check timing, break and rate.");
+            return;
+          }
+          const summary = `${$("shift-time").value.trim()} · break ${$("shift-break").value.trim() || "nil"} · ${fmtHours(calc.paid)} paid @ ${money(calc.rate)}/hr`;
+          const note = [$("shift-venue").value.trim(), $("shift-dept").value.trim()].filter(Boolean).join(" · ");
+          addEntry("Shift", calc.earned, summary, note, $("shift-date").value.trim());
+        });
+
+        $("paste-btn").addEventListener("click", handlePasteButtonClick);
+        $("sample-agent").addEventListener("click", () => {
+          $("agent-text").value = "Date: 11 December\nTiming: 5pm-11pm\nBreak: nil\nVenue: Fullerton\nDepartment: Banquet\nRate: 14$";
+          $("paste-status").classList.add("hidden");
+        });
+        $("parse-agent").addEventListener("click", () => applyParsedText($("agent-text").value, "manual input"));
+        $("copy-agent").addEventListener("click", copyShiftSummary);
+
+        document.querySelectorAll("[data-source]").forEach(chip => {
+          chip.addEventListener("click", () => {
+            $("custom-source").value = chip.dataset.source;
+            $("custom-amount").focus();
+          });
+        });
+
+        $("custom-form").addEventListener("submit", e => {
+          e.preventDefault();
+          const source = $("custom-source").value.trim();
+          const amount = Number($("custom-amount").value);
+          const note = $("custom-note").value.trim();
+          if (!source) {
+            toast("Enter a source.");
+            $("custom-source").focus();
+            return;
+          }
+          if (!Number.isFinite(amount) || amount <= 0 || amount > 1e9) {
+            toast("Enter an amount greater than $0.");
+            $("custom-amount").focus();
+            return;
+          }
+          addEntry(source, amount, "Savings / custom entry", note);
+          $("custom-amount").value = "";
+          $("custom-note").value = "";
+        });
+
+        $("history-filter").addEventListener("change", renderHistory);
+
+        $("edit-entry-form").addEventListener("submit", e => {
+          e.preventDefault();
+          const id = $("edit-entry-id").value;
+          const entry = state.entries.find(item => item.id === id);
+          if (!entry) return;
+          const source = $("edit-entry-source").value.trim();
+          const amount = Number($("edit-entry-amount").value);
+          if (!source) {
+            toast("Source cannot be empty.");
+            return;
+          }
+          if (!Number.isFinite(amount) || amount <= 0 || amount > 1e9) {
+            toast("Enter a valid amount greater than $0.");
+            return;
+          }
+          entry.source = source.slice(0, 80);
+          entry.amount = round2(amount);
+          entry.createdAt = ($("edit-entry-date").value.trim() || todayLabel()).slice(0, 60);
+          entry.summary = $("edit-entry-summary").value.trim().slice(0, 240);
+          entry.note = $("edit-entry-note").value.trim().slice(0, 240);
+          persist();
+          closeModal("edit-entry-modal");
+          render();
+          toast("Entry updated.");
+        });
+
+        $("open-data").addEventListener("click", () => openModal("data-modal"));
+        document.querySelectorAll("[data-close]").forEach(btn => {
+          btn.addEventListener("click", () => closeModal(btn.dataset.close));
+        });
+        document.querySelectorAll(".modal-backdrop").forEach(backdrop => {
+          backdrop.addEventListener("click", e => {
+            if (e.target === backdrop) closeModal(backdrop.id);
+          });
+        });
+        document.addEventListener("keydown", e => {
+          if (e.key === "Escape") {
+            document.querySelectorAll(".modal-backdrop.open").forEach(m => closeModal(m.id));
+          }
+        });
+
+        $("export-json").addEventListener("click", exportJSON);
+        $("export-csv").addEventListener("click", exportCSV);
+        $("import-file").addEventListener("change", e => {
+          const file = e.target.files?.[0];
+          if (file) handleImportFile(file);
+        });
+        $("reset-data").addEventListener("click", resetAllData);
+      }
+
+      function init() {
+        load();
+        $("shift-date").value = todayLabel();
+        $("shift-rate").value = state.defaultRate;
+        bindEvents();
+        render();
+      }
+
+      init();
+    })();
+  </script>
+</body>
+</html>
